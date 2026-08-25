@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0805">
+<title>剑来 · 人生模拟器</title>
+<style>
+:root{--bg:#0a0805;--panel:#1a1612;--text:#d8c8a8;--gold:#c9a050;--red:#a04030;--green:#4a7040;--border:#403020;--dim:#8a7a60;--blue:#6080a0}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:#0a0805;color:var(--text);font-family:"Noto Serif SC","PingFang SC","Microsoft YaHei","宋体",serif;display:flex;justify-content:center;align-items:center;background-image:radial-gradient(ellipse at center,#1a1510 0%,#0a0805 70%)}
+#app{width:100%;max-width:480px;height:100vh;max-height:900px;background:var(--panel);display:flex;flex-direction:column;position:relative;border:none;box-shadow:0 0 40px rgba(0,0,0,0.8)}
+/* 手机全屏，桌面居中 */
+@media(min-width:480px){#app{border-radius:16px;border:1px solid var(--border);height:95vh}}
+#title-screen{text-align:center;padding:60px 24px;background:#14100b;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#title-screen h1{font-size:2.4rem;letter-spacing:12px;color:var(--gold);margin-bottom:8px;text-shadow:0 0 30px rgba(200,160,80,0.5);animation:titleGlow 3s ease-in-out infinite}
+@keyframes titleGlow{0%,100%{text-shadow:0 0 20px rgba(200,160,80,0.3)}50%{text-shadow:0 0 45px rgba(200,160,80,0.9)}}
+#title-screen p{color:var(--dim);font-size:0.8rem;margin-bottom:8px;line-height:1.6}
+.title-btns{display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:30px;width:100%;max-width:320px}
+.title-btn{background:#221c14;color:var(--text);border:1px solid var(--border);padding:14px 28px;font-size:0.95rem;border-radius:12px;cursor:pointer;letter-spacing:2px;font-family:inherit;transition:all .25s;min-width:280px;touch-action:manipulation}
+.title-btn:hover{background:#2e2618;border-color:var(--gold);color:var(--gold)}
+.title-btn:active{transform:scale(0.97);background:#3a3024}
+.title-btn.primary{background:linear-gradient(135deg,#c9a050,#a07030);color:#000;border:none;font-weight:bold}
+.title-btn.primary:hover{background:linear-gradient(135deg,#d8b878,#c09850)}
+.title-btn.primary:active{background:linear-gradient(135deg,#b89040,#906020)}
+#game-content{display:none;flex-direction:column;gap:8px;height:100%;padding:12px;overflow:hidden}
+#header{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:4px}
+#header h2{font-size:1rem;letter-spacing:3px;color:var(--gold)}
+#chapter-display{font-size:0.7rem;color:var(--red);letter-spacing:1px}
+#header-btns{display:flex;gap:4px;flex-wrap:wrap}
+.hbtn{background:#1a1410;color:var(--dim);border:1px solid var(--border);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:0.65rem;font-family:inherit;touch-action:manipulation}
+.hbtn:active{background:#2e2618;color:var(--gold)}
+#stats{display:flex;flex-wrap:wrap;gap:4px;font-size:0.68rem;background:#14100b;padding:6px;border-radius:8px;border:1px solid var(--border);justify-content:center}
+.stat{padding:3px 8px;background:#221c14;border-radius:10px;border:1px solid var(--border);white-space:nowrap}
+.stat span{color:var(--gold);font-weight:bold}
+#tendency-panel{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;font-size:0.62rem;background:#120e09;padding:4px;border-radius:6px;border:1px solid #2a2018;max-height:40px;overflow-y:auto}
+.tend{display:flex;gap:2px;padding:2px 6px;background:#1a1410;border-radius:8px;border:1px solid #2a2018}
+.tend .name{color:var(--dim)}
+.tend .val{color:var(--gold);font-weight:bold}
+#rel-panel{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;font-size:0.6rem;background:#120e09;padding:4px;border-radius:6px;border:1px solid #2a2018;max-height:36px;overflow-y:auto}
+.rel-item{display:flex;gap:2px;padding:2px 6px;background:#1a1410;border-radius:8px;border:1px solid #2a2018}
+.rel-item .name{color:var(--dim)}
+.rel-item .val{font-weight:bold}
+#scene{background:#191510;padding:14px;border-radius:10px;border-left:3px solid var(--gold);line-height:1.75;white-space:pre-wrap;overflow-y:auto;font-size:0.85rem;flex:1;min-height:120px;scroll-behavior:smooth}
+#interact-area{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px;background:#14100b;border-radius:8px;border:1px solid var(--border)}
+.interact-btn{background:#221c14;color:var(--text);border:1px solid var(--border);padding:10px 14px;border-radius:10px;cursor:pointer;font-size:0.75rem;font-family:inherit;transition:all .2s;display:flex;align-items:center;gap:4px;touch-action:manipulation}
+.interact-btn:active{background:#3a3024;transform:scale(0.95)}
+#choices{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:45vh}
+button.choice{background:#221c14;color:var(--text);border:1px solid var(--border);padding:12px 14px;border-radius:10px;cursor:pointer;text-align:left;font-size:0.8rem;transition:all .2s;font-family:inherit;touch-action:manipulation;line-height:1.5}
+button.choice:active{background:#3a3024;transform:scale(0.98)}
+button.choice.neg:active{border-color:var(--red);color:#e08070}
+#save-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:200;justify-content:center;align-items:center;padding:16px}
+#save-modal.show{display:flex}
+#save-panel{background:#1c1814;border:1px solid var(--gold);border-radius:14px;padding:16px;width:100%;max-width:380px;max-height:80vh;overflow-y:auto}
+#save-panel h3{color:var(--gold);font-size:0.9rem;margin-bottom:10px;text-align:center}
+.save-slot{display:flex;justify-content:space-between;align-items:center;background:#14100b;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;touch-action:manipulation}
+.save-slot:active{background:#2e2618;border-color:var(--gold)}
+.save-slot .slot-info{font-size:0.7rem;color:var(--dim)}
+.save-slot .slot-name{color:var(--text);font-weight:bold;font-size:0.8rem}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#2a2018;border:1px solid var(--gold);padding:10px 18px;border-radius:10px;font-size:0.75rem;color:var(--gold);z-index:300;animation:toastIn 0.4s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+#log{font-size:0.62rem;color:var(--dim);text-align:center;padding:4px 0;border-top:1px solid var(--border)}
+#ending-screen{display:none;text-align:center;padding:24px 16px;border:2px solid var(--gold);border-radius:14px;background:#14100b;height:100%;overflow-y:auto;flex-direction:column;justify-content:center;align-items:center}
+#ending-screen h2{font-size:1.4rem;color:var(--gold);margin-bottom:12px;letter-spacing:3px;text-shadow:0 0 20px rgba(200,160,80,0.5)}
+#ending-screen .ending-desc{font-size:0.8rem;line-height:1.8;margin-bottom:14px;text-align:left;padding:0 4px}
+#ending-screen .author-note{border-top:1px solid var(--border);padding-top:12px;margin-top:8px;font-size:0.78rem;line-height:1.8;color:#e0d0b0;text-align:left;padding:10px;background:rgba(200,160,80,0.05);border-radius:8px}
+#ending-screen .author-note .label{color:var(--gold);font-weight:bold;font-size:0.7rem;letter-spacing:2px;display:block;margin-bottom:4px}
+#ending-screen .ending-stats{font-size:0.68rem;color:var(--dim);margin:10px 0}
+#ending-screen .ending-btns{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+#ending-screen .ending-btns button{min-width:110px;padding:12px 20px;font-size:0.8rem}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="title-screen">
+<h1>剑 来</h1>
+<p>开放世界 · 人生模拟器</p>
+<p style="font-size:0.7rem;color:#5a4a3a">六种结局 · 全支线闭环 · 作者寄语</p>
+<div class="title-btns">
+<button class="title-btn primary" onclick="newGame()">⚔ 开始新游戏</button>
+<button class="title-btn" onclick="showLoadModal()">📖 读取存档</button>
+</div>
+</div>
+<div id="game-content">
+<div id="header">
+<h2>剑来</h2>
+<div id="chapter-display">—— 序章 ——</div>
+<div id="header-btns">
+<button class="hbtn" onclick="showSaveModal()">存档</button>
+<button class="hbtn" onclick="showLoadModal()">读档</button>
+<button class="hbtn" onclick="quitToTitle()">退出</button>
+</div>
+</div>
+<div id="stats">
+<div class="stat">气血 <span id="hp">100</span></div>
+<div class="stat">银钱 <span id="money">20</span>文</div>
+<div class="stat">境界 <span id="realm">凡人</span></div>
+<div class="stat">体魄 <span id="body">0</span></div>
+<div class="stat">悟性 <span id="wu">5</span></div>
+<div class="stat">物品 <span id="items">无</span></div>
+</div>
+<div id="tendency-panel"></div>
+<div id="rel-panel"></div>
+<div id="scene">加载中……</div>
+<div id="interact-area"></div>
+<div id="choices"></div>
+<div id="log">—— 选择，决定你的道 ——</div>
+</div>
+<div id="ending-screen"></div>
+</div>
+<div id="save-modal" onclick="if(event.target===this)closeSaveModal()"></div>
+<div id="toast" style="display:none"></div>
+<script>
+// ========== 结局系统（含作者寄语） ==========
+const ENDINGS={
+  spring:{
+    name:'🌟 春风传承',
+    desc:'你继承了齐静春的遗志。不求大道通天，只求问心无愧。你回到学塾，当了一名教书先生。每年春天，你会带学生们去溪边，讲一个关于"君子不救"的故事。春风拂过，像是齐先生还在。',
+    authorNote:'作者寄语：\n\n齐静春说过，"君子不救。"可他自己还是救了。救一人，便是救天下。你选了这条路，日后遇到寒冬，别忘了你曾经也是那个在学堂里读书的孩子。\n\n"遇事不决，可问春风。"\n\n其实，那春风，一直在你自己心里。',
+    cond:s=>S.tend.guard>=4||S.rel.qjc>=15
+  },
+  sword:{
+    name:'⚔ 剑道巅峰',
+    desc:'你追随宁姚和陈平安，登上了剑气长城。多年后，你成了剑修中响当当的人物。剑心通明，剑意如虹。你站在城头，想起那个溪边的少女，笑了。',
+    authorNote:'作者寄语：\n\n宁姚说过，"我宁姚为人处世，滴水之恩，涌泉相报。"你也一样。\n\n"世上剑修千千万，只分宁姚与其他。"而你，是那个能在城头和宁姚并肩的人。\n\n陈平安说过："我叫陈平安，平平安安的平安，我是一名剑客。"\n\n现在，你也是。',
+    cond:s=>S.tend.sword>=3&&S.body>=6
+  },
+  fire:{
+    name:'🔥 烟火人间',
+    desc:'你选择了平凡。回到小镇废墟上，开了一间小小的铺子。阮秀偶尔会带着糕点来看你。日子很慢，很暖。你想起那些惊心动魄的岁月，像做了一场梦。',
+    authorNote:'作者寄语：\n\n杨老头临终前只留了一句话："民以食为天，你吃饱了吗？"\n\n陈平安的娘常说："碎碎平，岁岁安，碎碎平安，岁岁平安……"\n\n有时候，能好好吃饭，能平安度日，就是这世上最难得的修行。\n\n你选了人间烟火。挺好。',
+    cond:s=>S.tend.peace>=2||S.rel.yxt>=10||S.rel.yang>=10
+  },
+  alone:{
+    name:'👤 孤身独行',
+    desc:'你活了下来，但选择了独自离开。有些人适合并肩，有些人适合远行。你背着行囊，走向更远的地方。偶尔会想起泥瓶巷的晨光，和那个喝粥的少年。',
+    authorNote:'作者寄语：\n\n陈平安说，"我答应你的事情，就一定会做到。"可你选择了一条自己的路。没关系。\n\n宁姚等陈平安十年，靠的是"滴水之恩，涌泉相报"。\n\n你不需要对谁承诺什么。\n\n往前走就是了。山高水长，总会再见。',
+    cond:s=>true
+  },
+  death:{
+    name:'💀 道陨',
+    desc:'你倒在了求道的路上。气血耗尽，意识涣散。最后一眼，你看见了骊珠洞天的天空——那天空终于碎了，碎成漫天的星星。你笑了。此生，不悔。',
+    authorNote:'作者寄语：\n\n齐静春说过，"道理都在书上，做人，却在书外。"\n\n他教人惜命而行，可自己却选了当仁不让。你如今，也走了一样的路。\n\n有些事，躲不掉。\n\n陈平安会记得你。宁姚会记得你。骊珠洞天的风会记得你。\n\n齐先生在那边，会给你再讲一遍《论语》的。\n\n安息。',
+    cond:s=>S.hp<=0||S.flags.death
+  },
+  dark:{
+    name:'🌑 误入歧途',
+    desc:'你选择了另一条路。偷窃、背叛、冷眼旁观。你没有死，但已经和当年的自己走散了。很多年后，有人提起泥瓶巷，你只是沉默。',
+    authorNote:'作者寄语：\n\n顾璨也走过弯路。他在书简湖杀了个天翻地覆，陈平安为了他，说了一句："他的错，我来担。"\n\n你偷过的药、冷过的眼、躲过的事，都记在账上。\n\n可陈平安还说：被打了他会记一辈子，但原谅一个人，只需要一个理由。\n\n你还有机会。\n\n回头，就是岸。',
+    cond:s=>S.tend.dark>=3
+  },
+};
+
+// ========== 状态 ==========
+const SAVE_KEYS=['jlsim_share_slot1','jlsim_share_slot2','jlsim_share_slot3','jlsim_share_auto'];
+const ALL_REL={cpa:"陈平安",ny:"宁姚",qjc:"齐静春",lyy:"刘羡阳",gc:"顾璨",sjx:"宋集薪",yxt:"阮秀",zg:"稚圭",yang:"杨老头",luchen:"陆沉"};
+const DEFAULT_STATE=()=>({
+  hp:100,maxhp:100,money:20,realm:"凡人",body:0,qi:0,wu:5,
+  items:[],flags:{},rel:{cpa:0,ny:0,qjc:0,lyy:0,gc:0,sjx:0,yxt:0,zg:0,yang:0,luchen:0},
+  tend:{guard:0,sword:0,peace:0,dark:0,alone:0,wisdom:0},
+  identity:"",chapter:"序章",day:1,achievements:[],currentScene:'start',ending:null
+});
+let S=DEFAULT_STATE();
+let currentSceneId='start';
+
+function upd(){
+  document.getElementById('hp').textContent=S.hp;
+  document.getElementById('money').textContent=S.money;
+  document.getElementById('realm').textContent=S.realm;
+  document.getElementById('body').textContent=S.body;
+  document.getElementById('wu').textContent=S.wu;
+  document.getElementById('items').textContent=S.items.length?S.items.join('、'):'无';
+  document.getElementById('chapter-display').textContent='—— '+S.chapter+' ——';
+  const tp=document.getElementById('tendency-panel');
+  const tendNames={guard:'🛡守护',sword:'⚔剑心',peace:'🏠凡心',dark:'🌑迷失',alone:'👤独行',wisdom:'📖智慧'};
+  let th='';
+  for(const[k,v]of Object.entries(S.tend)){
+    if(v>0)th+=`<div class="tend"><span class="name">${tendNames[k]||k}</span><span class="val">${v}</span></div>`;
+  }
+  tp.innerHTML=th||'<span style="color:#5a4a3a;font-size:0.62rem">—— 道心倾向 ——</span>';
+  const rp=document.getElementById('rel-panel');
+  let rh='';
+  for(const[k,v]of Object.entries(ALL_REL)){
+    if(S.rel[k]!==0){
+      const color=S.rel[k]>0?'#c9a050':S.rel[k]<0?'#a04030':'#8a7a60';
+      rh+=`<div class="rel-item"><span class="name">${v}</span><span class="val" style="color:${color}">${S.rel[k]>0?'+':''}${S.rel[k]}</span></div>`;
+    }
+  }
+  rp.innerHTML=rh||'<span style="color:#5a4a3a;font-size:0.62rem">—— 关系 ——</span>';
+}
+function addItem(x){if(!S.items.includes(x))S.items.push(x);upd()}
+function hasItem(x){return S.items.includes(x)}
+function removeItem(x){S.items=S.items.filter(i=>i!==x);upd()}
+function rel(n,d){S.rel[n]=(S.rel[n]||0)+d;upd()}
+function tend(n,d){S.tend[n]=(S.tend[n]||0)+d;upd()}
+function setCh(x){S.chapter=x;upd()}
+function heal(x){S.hp=Math.min(S.maxhp,S.hp+x);upd()}
+function damage(x){S.hp=Math.max(0,S.hp-x);upd();if(S.hp<=0){S.flags.death=true;showEnding('death')}}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2000)}
+function addAch(x){if(!S.achievements.includes(x)){S.achievements.push(x);toast('🏆 成就：'+x)}}
+
+function checkEnding(){
+  if(S.flags.death||S.hp<=0)return 'death';
+  if(S.tend.dark>=3)return 'dark';
+  if(S.tend.guard>=4||S.rel.qjc>=15)return 'spring';
+  if(S.tend.sword>=3&&S.body>=6)return 'sword';
+  if(S.tend.peace>=2||S.rel.yxt>=10||S.rel.yang>=10)return 'fire';
+  return 'alone';
+}
+function showEnding(endingId){
+  const e=ENDINGS[endingId]||ENDINGS.alone;
+  S.ending=endingId;
+  document.getElementById('game-content').style.display='none';
+  const es=document.getElementById('ending-screen');
+  es.style.display='flex';
+  const totalRel=Object.values(S.rel).reduce((a,b)=>a+b,0);
+  es.innerHTML=`
+    <h2>${e.name}</h2>
+    <div class="ending-desc">${e.desc}</div>
+    <div class="author-note"><span class="label">✉ 作者寄语</span>${e.authorNote.replace(/\n/g,'<br>')}</div>
+    <div class="ending-stats">体魄：${S.body}｜悟性：${S.wu}｜成就：${S.achievements.length}个<br>身份：${S.identity}｜关系值总和：${totalRel}</div>
+    <div class="ending-btns">
+      <button class="title-btn primary" onclick="resetAndRestart()">重新开始</button>
+      <button class="title-btn" onclick="quitToTitle()">回标题</button>
+    </div>`;
+}
+function resetAndRestart(){S=DEFAULT_STATE();currentSceneId='start';upd();document.getElementById('ending-screen').style.display='none';showGame();show('start')}
+
+// ========== 存档 ==========
+function saveToSlot(slot){
+  const key=SAVE_KEYS[slot-1];
+  const data={S:S,currentSceneId:currentSceneId,timestamp:Date.now()};
+  try{
+    localStorage.setItem(key,JSON.stringify(data));
+    localStorage.setItem('jlsim_share_auto',JSON.stringify({...data,slot:'auto'}));
+    toast('💾 已保存到槽位'+slot);
+  }catch(e){toast('保存失败：浏览器存储已满')}
+}
+function loadFromSlot(slot){
+  const key=slot==='auto'?'jlsim_share_auto':SAVE_KEYS[slot-1];
+  let raw=null;
+  try{raw=localStorage.getItem(key)}catch(e){toast('无法读取存档');return false}
+  if(!raw){toast('该存档为空');return false}
+  try{
+    const data=JSON.parse(raw);
+    S=Object.assign(DEFAULT_STATE(),data.S);
+    currentSceneId=data.currentSceneId||'start';
+    upd();showGame();show(currentSceneId);
+    toast('📂 读取成功：'+(data.S?.identity||'未知'));
+    return true;
+  }catch(e){toast('存档损坏');return false}
+}
+function getSlotInfo(slot){
+  const key=slot==='auto'?'jlsim_share_auto':SAVE_KEYS[slot-1];
+  let raw=null;
+  try{raw=localStorage.getItem(key)}catch(e){return null}
+  if(!raw)return null;
+  try{const d=JSON.parse(raw);return {identity:d.S?.identity||'未知',chapter:d.S?.chapter||'未知',time:new Date(d.timestamp||0).toLocaleString()}}catch(e){return null}
+}
+
+// ========== UI ==========
+function showGame(){document.getElementById('title-screen').style.display='none';document.getElementById('ending-screen').style.display='none';document.getElementById('game-content').style.display='flex'}
+function quitToTitle(){document.getElementById('game-content').style.display='none';document.getElementById('ending-screen').style.display='none';document.getElementById('title-screen').style.display='flex'}
+function newGame(){S=DEFAULT_STATE();currentSceneId='start';upd();showGame();show('start');toast('新的故事开始了')}
+function showSaveModal(){
+  const m=document.getElementById('save-modal');
+  let html='<div id="save-panel"><h3>📖 存档</h3>';
+  for(let i=1;i<=3;i++){
+    const info=getSlotInfo(i);
+    html+=`<div class="save-slot" onclick="saveToSlot(${i});closeSaveModal()">
+      <div><div class="slot-name">槽位 ${i}${info?' · '+info.identity:''}</div>
+      <div class="slot-info">${info?info.chapter+' · '+info.time:'（空）点击保存'}</div></div>
+    </div>`;
+  }
+  html+='<div style="text-align:center;margin-top:8px"><button class="hbtn" onclick="closeSaveModal()">关闭</button></div></div>';
+  m.innerHTML=html;m.classList.add('show');
+}
+function showLoadModal(){
+  const m=document.getElementById('save-modal');
+  let html='<div id="save-panel"><h3>📂 读档</h3>';
+  for(let i=1;i<=3;i++){
+    const info=getSlotInfo(i);
+    html+=`<div class="save-slot" onclick="if(loadFromSlot(${i}))closeSaveModal()">
+      <div><div class="slot-name">槽位 ${i}${info?' · '+info.identity:''}</div>
+      <div class="slot-info">${info?info.chapter+' · '+info.time:'（空）'}</div></div>
+    </div>`;
+  }
+  const ai=getSlotInfo('auto');
+  html+=`<div class="save-slot" onclick="if(loadFromSlot('auto'))closeSaveModal()">
+    <div><div class="slot-name">自动存档</div>
+    <div class="slot-info">${ai?ai.chapter+' · '+ai.time:'（空）'}</div></div></div>`;
+  html+='<div style="text-align:center;margin-top:8px"><button class="hbtn" onclick="closeSaveModal()">关闭</button></div></div>';
+  m.innerHTML=html;m.classList.add('show');
+}
+function closeSaveModal(){document.getElementById('save-modal').classList.remove('show')}
+
+// ========== 场景显示 ==========
+function show(id){
+  const sc=scenes[id];
+  if(!sc){showEnding(checkEnding());return}
+  currentSceneId=id;S.currentScene=id;
+  if(sc.onEnter)sc.onEnter();
+  if(sc.setCh)setCh(sc.setCh);
+  document.getElementById('scene').textContent=sc.text;
+  const ia=document.getElementById('interact-area');
+  ia.innerHTML='';
+  if(sc.interacts){
+    sc.interacts.forEach(int=>{
+      const b=document.createElement('button');
+      b.className='interact-btn';
+      b.innerHTML=`<span>${int.emoji||'📍'}</span>${int.label}`;
+      if(int.req&&!int.req()){b.style.opacity=0.4;b.textContent+=' 🔒'}
+      b.onclick=()=>{
+        if(int.req&&!int.req()){toast('条件不足');return}
+        if(int.eff)int.eff();
+        upd();
+        show(int.next||(int.nf&&int.nf()));
+      };
+      ia.appendChild(b);
+    });
+  }
+  const cd=document.getElementById('choices');cd.innerHTML='';
+  sc.choices.forEach(c=>{
+    if(c.vis&&!c.vis())return;
+    const b=document.createElement('button');
+    b.className='choice'+(c.neg?' neg':'');
+    b.textContent=c.text;
+    if(c.ok&&!c.ok()){b.disabled=true;b.textContent+='（条件不足）';b.style.opacity=0.5}
+    b.onclick=()=>{
+      if(c.eff)c.eff();
+      upd();
+      const next=c.next||(c.nf&&c.nf());
+      if(next){if(sc.autoSave!==false)saveToSlot(3);show(next)}
+    };
+    cd.appendChild(b);
+  });
+  if(S.flags.death){showEnding('death');return}
+  // 自动滚动场景到底部
+  document.getElementById('scene').scrollTop=0;
+}
+
+// ========== 场景库 ==========
+const scenes={
+start:{setCh:'序章',text:`骊珠洞天，三千年前最后一条真龙陨落之地。\n\n小镇方圆不大，泥瓶巷、杏花巷、骑龙巷、福禄街……步行可贯穿全镇。\n\n镇中心老槐树下，邋遢道士拉着姑娘手看手相。学塾里齐先生声音温润。药铺杨老头叼着旱烟。铁匠铺阮邛砸着铁。\n\n外乡人越来越多，目光在孩子们身上扫来扫去。\n\n你十四岁。推开家门。你是谁？`,
+choices:[
+{text:"A. 泥瓶巷少年 — 陈平安的邻居",eff:()=>{S.identity='泥瓶巷少年';rel('cpa',8);tend('guard',1)},next:'ch1_alley'},
+{text:"B. 学塾学童 — 齐先生的学生",eff:()=>{S.identity='学塾学童';rel('qjc',8);tend('wisdom',1)},next:'ch1_school'},
+{text:"C. 铁匠铺学徒 — 阮邛手下",eff:()=>{S.identity='铁匠铺学徒';rel('yxt',6);tend('peace',1)},next:'ch1_forge'},
+{text:"D. 药铺学徒 — 杨老头手下",eff:()=>{S.identity='药铺学徒';rel('yang',5);tend('peace',1)},next:'ch1_med'},
+{text:"E. 外乡流浪孩子 — 齐先生收留",eff:()=>{S.identity='外乡孩子';rel('qjc',6);tend('alone',1)},next:'ch1_out'},
+]},
+
+ch1_alley:{setCh:'第一章·外乡人',text:`你住在泥瓶巷，隔壁就是陈平安家。今早出门，陈平安蹲在门口用缺口的碗喝粥。巷口，几个衣着光鲜的外乡人正慢慢走来，眼睛像钩子。`,
+interacts:[
+{emoji:'🧑‍🌾',label:'和陈平安说话',eff:()=>{rel('cpa',3)},next:'ch1_alley_cpa_talk'},
+{emoji:'👀',label:'观察外乡人',next:'ch1_alley_watch'},
+{emoji:'🚪',label:'回屋躲起来',next:'ch1_alley_hide'},
+],
+choices:[
+{text:"挡在陈平安面前",eff:()=>{rel('cpa',5);tend('guard',1);damage(3)},next:'ch1_alley_block'},
+{text:"拉陈平安回屋",eff:()=>{rel('cpa',3);tend('guard',1)},next:'ch1_alley_pull'},
+]},
+ch1_alley_cpa_talk:{text:`"早。"陈平安点头。你注意到他碗里的粥极稀，几乎能照见人影。他顺着你目光看了一眼碗，笑了笑："省着点吃。"`,choices:[
+{text:"分他半块炊饼",eff:()=>{if(hasItem('半块炊饼')){removeItem('半块炊饼');rel('cpa',6);addAch('患难之交')}else{toast('你没有炊饼')}},next:'ch1_alley_watch'},
+{text:"去街上看外乡人",next:'ch1_alley_watch'},
+]},
+ch1_alley_watch:{text:`外乡人走到巷口，为首青衫中年人忽然指着陈平安："这个命格……有点意思。"陈平安低头喝粥，捏碗沿的手指紧了紧。`,choices:[
+{text:"站到陈平安身边",eff:()=>{rel('cpa',4);tend('guard',1)},next:'ch1_alley_block'},
+{text:"继续观察",next:'ch1_alley_after'},
+]},
+ch1_alley_block:{text:`你一步挡在陈平安面前。青衫中年人笑了："呦，还有护着的。"他手指轻弹，你胸口一闷。陈平安扶住你。`,choices:[
+{text:"咬牙站稳",eff:()=>{damage(5);rel('cpa',5);S.body+=1;addAch('挺身而出')},next:'ch1_alley_after'},
+{text:"后退",next:'ch1_alley_after'},
+]},
+ch1_alley_pull:{text:`你拉起陈平安躲回他家。他沉默片刻："他们不会把我怎么样。"看你一眼，"以后别为我挡着。"`,choices:[
+{text:"说没事",eff:()=>{rel('cpa',3)},next:'ch1_alley_after'},
+{text:"问他怕不怕",next:'ch1_alley_fear'},
+]},
+ch1_alley_hide:{text:`你从门缝看到外乡人停在陈平安家门口。陈平安抬头和他们说话，摇头。那些人脸色沉下来。`,choices:[
+{text:"出去给陈平安壮胆",eff:()=>{rel('cpa',4);tend('guard',1);damage(2)},next:'ch1_alley_block'},
+{text:"继续躲",eff:()=>{tend('alone',1)},next:'ch1_alley_after'},
+]},
+ch1_alley_fear:{text:`"怕。"陈平安说，"但怕也没用。"`,choices:[
+{text:"说以后有事找我",eff:()=>{rel('cpa',4);S.flags.promise_cpa=true},next:'ch1_alley_after'},
+{text:"沉默",next:'ch1_alley_after'},
+]},
+ch1_alley_after:{text:`外乡人暂时离开。陈平安回到院里编竹篮。他忽然说："我娘说，人活着得自己编自己的篓子。破了，就补。"`,choices:[
+{text:"说你编得好",eff:()=>{rel('cpa',3)},next:'ch1_night_choice'},
+{text:"去街上看看",next:'ch1_street'},
+]},
+
+ch1_school:{setCh:'第一章·外乡人',text:`你是齐先生的学生。今早齐先生站在学堂门口望远处，见你来，温和一笑："今日不讲书，你看看这满镇的人，说说看到了什么。"`,choices:[
+{text:"认真看后回答",eff:()=>{rel('qjc',4);S.wu+=1},next:'ch1_school_answer'},
+{text:"说没什么好看的",next:'ch1_school_sigh'},
+{text:"反问先生在看什么",eff:()=>{rel('qjc',3)},next:'ch1_school_ask'},
+]},
+ch1_school_answer:{text:`"人很多，但大家都像在害怕什么。"齐先生笑了："能看到怕，很好。"他摸摸你的头，"去做功课。"`,choices:[
+{text:"做功课",eff:()=>{S.wu+=1;tend('wisdom',1)},next:'ch1_night_choice'},
+{text:"偷跑出去",next:'ch1_street'},
+]},
+ch1_school_sigh:{text:`齐先生叹了口气，转身进学堂。你感觉他今天脚步很重。`,choices:[
+{text:"跟进去问",eff:()=>{rel('qjc',2)},next:'ch1_school_ask'},
+{text:"去街上",next:'ch1_street'},
+]},
+ch1_school_ask:{text:`"先生在看什么？"齐静春沉默片刻："在看一道墙。一道快塌了的墙。""墙塌了怎么办？""那就等塌了再说。记住，遇事不决，可问春风。"`,choices:[
+{text:"记下",eff:()=>{rel('qjc',4);addAch('春风入怀');tend('wisdom',1)},next:'ch1_night_choice'},
+{text:"觉得先生奇怪",next:'ch1_night_choice'},
+]},
+
+ch1_forge:{setCh:'第一章·外乡人',text:`阮邛扔给你一块生铁："今日不打铁，去后院劈柴。外乡人多了，镇上不太平，别乱跑。"`,choices:[
+{text:"乖乖劈柴",eff:()=>{S.body+=1;S.money+=3;tend('peace',1)},next:'ch1_night_choice'},
+{text:"偷跑出去",next:'ch1_street'},
+{text:"问外乡人来头",next:'ch1_forge_ask'},
+]},
+ch1_forge_ask:{text:`"来挑货的。挑中了带走，挑不中下一家。少打听。"阮邛头也不抬。`,choices:[
+{text:"劈柴",eff:()=>{S.body+=1;S.money+=3},next:'ch1_night_choice'},
+{text:"还是出去",next:'ch1_street'},
+]},
+
+ch1_med:{setCh:'第一章·外乡人',text:`杨老头坐在门槛抽烟："去把后院的药翻一翻。天要变了，多备点伤药。"`,choices:[
+{text:"翻药",eff:()=>{S.body+=1;S.money+=2;tend('peace',1)},next:'ch1_night_choice'},
+{text:"问什么意思",eff:()=>{rel('yang',2)},next:'ch1_med_ask'},
+{text:"偷拿伤药",eff:()=>{addItem('伤药');tend('dark',1);S.flags.stole=true},next:'ch1_med_steal'},
+]},
+ch1_med_ask:{text:`"变天就是变天。刮风、下雨、死人。很平常。"杨老头斜你一眼："你怕不怕？"`,choices:[
+{text:"说不怕",eff:()=>{rel('yang',2);tend('sword',1)},next:'ch1_night_choice'},
+{text:"说怕",eff:()=>{rel('yang',2)},next:'ch1_night_choice'},
+]},
+ch1_med_steal:{text:`你抓了一包伤药塞进怀里。身后传来杨老头淡淡声音："药可以拿。但记住，药救得了伤，救不了命。"`,choices:[
+{text:"低头认错",eff:()=>{rel('yang',2);tend('dark',-1)},next:'ch1_night_choice'},
+{text:"装傻",eff:()=>{tend('dark',1)},next:'ch1_night_choice'},
+]},
+
+ch1_out:{setCh:'第一章·外乡人',text:`你听见齐先生和外乡人说话。外乡人说想见见孩子们。齐先生声音不疾不徐："不如先喝杯茶。"`,choices:[
+{text:"偷听",next:'ch1_out_eaves'},
+{text:"走出去",next:'ch1_out_walk'},
+{text:"溜走",eff:()=>{tend('alone',1)},next:'ch1_street'},
+]},
+ch1_out_eaves:{text:`外乡人走了。齐先生站在原地，长长叹了口气。`,choices:[
+{text:"问先生",eff:()=>{rel('qjc',3)},next:'ch1_school_ask'},
+{text:"去街上",next:'ch1_street'},
+]},
+ch1_out_walk:{text:`齐先生看了你一眼，温和道："去后院读书。"`,choices:[
+{text:"听话",eff:()=>{rel('qjc',3);S.wu+=1},next:'ch1_night_choice'},
+{text:"站着不动",next:'ch1_out_stand'},
+]},
+ch1_out_stand:{text:`齐先生轻摇头："有些热闹，看不得。"`,choices:[
+{text:"回后院",next:'ch1_night_choice'},
+{text:"去街上",next:'ch1_street'},
+]},
+
+ch1_street:{setCh:'第一章·街头',text:`你走上街。老槐树下围了一圈人，邋遢道士正拉姑娘手看相。外乡人走到泥瓶巷口。`,choices:[
+{text:"凑过去看热闹",next:'ch1_fortune'},
+{text:"去提醒陈平安",eff:()=>{rel('cpa',3);tend('guard',1)},next:'ch1_alley_block'},
+]},
+ch1_fortune:{text:`道士见你，眼睛亮晶晶："小娃娃，算一卦？五文钱，不准不要钱。"`,choices:[
+{text:"花五文钱算",eff:()=>{if(S.money>=5){S.money-=5;rel('luchen',3);addAch('一灯即明')}else{toast('钱不够')}},next:'ch1_fortune_done'},
+{text:"走开",next:'ch1_night_choice'},
+]},
+ch1_fortune_done:{text:`道士抓你手看半天："怪哉。你这命，有灯。千年暗室，一灯即明。"`,choices:[
+{text:"问什么意思",next:'ch1_fortune_ask'},
+{text:"觉得是骗子",next:'ch1_night_choice'},
+]},
+ch1_fortune_ask:{text:`"天机不可泄露。记住，灯在人在，灯灭人亡。"道士转身走了。`,choices:[
+{text:"记住",eff:()=>{S.flags.remember_lamp=true;tend('wisdom',1)},next:'ch1_night_choice'},
+]},
+
+ch1_night_choice:{setCh:'第一章·夜',text:`傍晚。你回到住处附近。\n\n【今晚做什么？】`,interacts:[
+{emoji:'🧑‍🌾',label:'去陈平安家',next:'ch1_night_cpa'},
+{emoji:'🌿',label:'去杨老头药铺',next:'ch1_night_yang'},
+{emoji:'🔥',label:'去阮秀铁匠铺',next:'ch1_night_ruan'},
+{emoji:'📜',label:'去齐先生学塾',next:'ch1_night_qjc'},
+{emoji:'😴',label:'直接睡觉',next:'ch2_start'},
+],choices:[]},
+ch1_night_cpa:{text:`陈平安在院里编竹篓。他见你来，递过草垫："坐。"他忽然说："今天，谢谢你。"`,choices:[
+{text:"说不客气",eff:()=>{rel('cpa',4)},next:'ch1_night_cpa_gift'},
+{text:"问他为什么不害怕",next:'ch1_night_cpa_fear'},
+]},
+ch1_night_cpa_gift:{text:`陈平安递给你一个竹编小蚂蚱："送你的，不值钱。"`,choices:[
+{text:"收下",eff:()=>{addItem('竹编蚂蚱');rel('cpa',3);addAch('竹编之情')},next:'ch2_start'},
+{text:"推辞",next:'ch2_start'},
+]},
+ch1_night_cpa_fear:{text:`"怕。"陈平安说，"但怕也没用。"`,choices:[
+{text:"说以后有事找我",eff:()=>{rel('cpa',4);S.flags.promise_cpa=true},next:'ch2_start'},
+]},
+ch1_night_yang:{text:`杨老头坐门槛抽烟。你坐下。他说："这镇子，以前很安静。以后，会更安静。"`,choices:[
+{text:"问什么意思",next:'ch1_night_yang_deep'},
+{text:"沉默",next:'ch2_start'},
+]},
+ch1_night_yang_deep:{text:`"安静到，什么都听不见。"他磕烟灰，"不过你这样的孩子，能听见。"`,choices:[
+{text:"记住",eff:()=>{rel('yang',3);S.flags.yang_words=true},next:'ch2_start'},
+]},
+ch1_night_ruan:{text:`阮秀偷吃糕点，见你来分你半块。她说："我爹拒绝了外乡人的兵器单子。我爹说，打铁就好好打铁，不给人当刀。"`,choices:[
+{text:"说阮师傅有骨气",eff:()=>{rel('yxt',4);addItem('桂花糕');tend('peace',1)},next:'ch2_start'},
+]},
+ch1_night_qjc:{text:`齐先生灯下看书。他说："小镇也有山，只是你们没上去过。"`,choices:[
+{text:"问在哪",eff:()=>{rel('qjc',3)},next:'ch2_start'},
+{text:"说不想上山",next:'ch2_start'},
+]},
+
+ch2_start:{setCh:'第二章·外乡筛子',text:`第二天。外乡人正式进镇挑人。你看见陈平安站在泥瓶巷口，一个修士手指按在他眉心。陈平安眉头紧锁。`,interacts:[
+{emoji:'🧑‍🌾',label:'走近看',next:'ch2_cpa_check'},
+{emoji:'👀',label:'远远观察',next:'ch2_cpa_watch'},
+{emoji:'📜',label:'去找齐先生',next:'ch2_qjc'},
+],choices:[]},
+ch2_cpa_check:{text:`修士说："命格是好，但命太硬。可惜。"陈平安退后一步，脸色发白。`,choices:[
+{text:"扶住陈平安",eff:()=>{rel('cpa',5);tend('guard',1)},next:'ch2_cpa_after'},
+{text:"质问修士",next:'ch2_ask_xiu'},
+]},
+ch2_cpa_watch:{text:`修士摇头走了。陈平安慢慢蹲下，捂住胸口。`,choices:[
+{text:"跑过去",eff:()=>{rel('cpa',5)},next:'ch2_cpa_after'},
+{text:"继续看",next:'ch2_after'},
+]},
+ch2_ask_xiu:{text:`"你干什么？"你质问。修士扫你一眼："探根骨。死不了。"转身走向杏花巷。`,choices:[
+{text:"扶陈平安回家",eff:()=>{rel('cpa',4)},next:'ch2_cpa_after'},
+{text:"跟着修士",next:'ch2_follow'},
+]},
+ch2_cpa_after:{text:`陈平安缓过来，笑了一下："没事。那人在看我……骨头。"`,choices:[
+{text:"说别管那些人",next:'ch2_after'},
+{text:"说你命一定好",eff:()=>{rel('cpa',3)},next:'ch2_after'},
+]},
+ch2_follow:{text:`你跟着修士到杏花巷。孩子被摸骨后有的哭有的被标记。你忽然觉得，他们像在挑货物。`,choices:[
+{text:"回泥瓶巷",next:'ch2_after'},
+{text:"去学塾",next:'ch2_qjc'},
+]},
+ch2_qjc:{text:`齐先生说："今天不用上学。回家关好门窗。"`,choices:[
+{text:"问为什么",next:'ch2_after'},
+{text:"说想陪先生",eff:()=>{rel('qjc',4)},next:'ch2_qjc_stay'},
+]},
+ch2_qjc_stay:{text:`你坐在学塾门口。齐先生站在你身后，像一堵墙。`,choices:[
+{text:"和先生聊天",eff:()=>{rel('qjc',3)},next:'ch2_qjc_chat'},
+{text:"安静坐着",next:'ch2_after'},
+]},
+ch2_qjc_chat:{text:`"先生，外乡人在找什么？""找能用的刀。刀用久了会钝，会断。"`,choices:[
+{text:"说不想被挑走",eff:()=>{rel('qjc',3);tend('guard',1)},next:'ch2_after'},
+]},
+ch2_after:{text:`傍晚外乡人走了。你听见宋集薪在墙头说："下个月，我跟稚圭可能就离开这里了。"`,interacts:[
+{emoji:'🧑‍🌾',label:'去陈平安家',next:'ch2_night_cpa'},
+{emoji:'🧱',label:'去宋集薪墙头下',next:'ch2_song'},
+{emoji:'😴',label:'回住处',next:'ch3_start'},
+],choices:[]},
+ch2_night_cpa:{text:`陈平安问："人为什么总要把别人分个三六九等？"`,choices:[
+{text:"说那些人不懂",eff:()=>{rel('cpa',4)},next:'ch3_start'},
+{text:"说不知道",next:'ch3_start'},
+]},
+ch2_song:{text:`宋集薪蹲墙头："怎么，偷听？"他身边的稚圭怯怯缩了缩。`,choices:[
+{text:"问他们要搬去哪",next:'ch2_song_ask'},
+{text:"不说话了",next:'ch3_start'},
+]},
+ch2_song_ask:{text:`"很远的地方。可能再也回不来了。"宋集薪忽然问："你还记得正月里的四脚蛇吗？"`,choices:[
+{text:"问他为什么笑",eff:()=>{rel('sjx',3)},next:'ch3_start'},
+]},
+
+ch3_start:{setCh:'第三章·溪边少女',text:`第三天。你去镇外溪边透气。溪水清浅，鱼虾可见。`,interacts:[
+{emoji:'🌊',label:'去溪边',next:'ch3_stream'},
+{emoji:'⛲',label:'去铁锁井',next:'ch3_well'},
+{emoji:'📜',label:'去学塾',next:'ch3_qjc'},
+],choices:[]},
+ch3_stream:{text:`你走到溪边，愣住——溪对岸蹲着一个少女，一身黑衣，面色苍白如纸，身上有血迹。她抬头看你。那一眼很冷，像剑锋贴咽喉。`,choices:[
+{text:"问她要帮忙吗",next:'ch3_ny_meet'},
+{text:"转身离开",eff:()=>{tend('alone',1)},next:'ch3_after'},
+{text:"远远看着",next:'ch3_ny_watch'},
+]},
+ch3_ny_meet:{text:`"不需要。"少女冷冷道。你注意到她腰侧有暗红血迹渗出。`,choices:[
+{text:"说给她找药",eff:()=>{rel('ny',5);tend('sword',1)},next:'ch3_ny_med'},
+{text:"说去叫齐先生",eff:()=>{rel('ny',2)},next:'ch3_ny_qjc'},
+]},
+ch3_ny_med:{text:`你跑回镇上买药。`,choices:[
+{text:"买伤药",eff:()=>{if(S.money>=10){S.money-=10;addItem('伤药')}else{toast('钱不够')}},next:'ch3_ny_give'},
+{text:"偷伤药",eff:()=>{addItem('伤药');tend('dark',1)},next:'ch3_ny_give'},
+]},
+ch3_ny_give:{text:`少女接过伤药，眼神不再那么锋利。`,choices:[
+{text:"帮她包扎",eff:()=>{rel('ny',5);addAch('滴水之恩')},next:'ch3_ny_bandage'},
+{text:"让她自己处理",eff:()=>{rel('ny',2)},next:'ch3_after'},
+]},
+ch3_ny_bandage:{text:`她咬着牙不吭声。结束时低声说："我宁姚，欠你一次。"`,choices:[
+{text:"说不用还",eff:()=>{rel('ny',5);S.flags.ny_debt=true},next:'ch3_after'},
+{text:"说好，记住了",eff:()=>{rel('ny',3);S.flags.ny_debt=true},next:'ch3_after'},
+]},
+ch3_ny_qjc:{text:`"不见外人。"她起身想走，晃了一下扶住树。`,choices:[
+{text:"上前扶她",eff:()=>{rel('ny',4)},next:'ch3_after'},
+{text:"站在原地",next:'ch3_after'},
+]},
+ch3_ny_watch:{text:`她慢慢站起来走了。方向是……镇上。`,choices:[
+{text:"跟上去",eff:()=>{rel('ny',1)},next:'ch3_after'},
+{text:"不跟",next:'ch3_other'},
+]},
+ch3_well:{text:`铁锁井前碰见顾璨。他骂骂咧咧："平安哥家里来了个女的，凶得很！"`,choices:[
+{text:"去陈平安家",next:'ch3_cpa_home'},
+{text:"不理他",next:'ch3_other'},
+]},
+ch3_qjc:{text:`齐先生在铁锁井边，神情凝重："这井水，最近凉得异常。水寒则地动。快了。"`,choices:[
+{text:"问为什么",eff:()=>{rel('qjc',3)},next:'ch3_after'},
+{text:"回泥瓶巷",next:'ch3_cpa_home'},
+]},
+ch3_cpa_home:{text:`陈平安家。少女靠在墙角。陈平安低声说："她受了重伤，我在想办法。"`,choices:[
+{text:"说你见过她",eff:()=>{rel('ny',2)},next:'ch3_cpa_help'},
+{text:"掏出伤药",eff:()=>{if(hasItem('伤药')){removeItem('伤药');rel('cpa',5);rel('ny',4)}else{toast('你没有伤药')}},next:'ch3_after'},
+]},
+ch3_cpa_help:{text:`陈平安说需要药。你掏出伤药递给他。"谢谢。我记着了。"`,choices:[
+{text:"说都是朋友",eff:()=>{rel('cpa',4);rel('ny',3)},next:'ch3_after'},
+]},
+ch3_other:{text:`你在镇上转了一天。外乡人的马车停在镇口。`,choices:[
+{text:"回住处",next:'ch3_after'},
+]},
+ch3_after:{text:`夜里，陈平安家的方向有低低说话声。宁姚的声音像月光下的剑。\n\n【第三章·完】`,choices:[
+{text:"进入第四章",next:'ch4_start'},
+]},
+
+ch4_start:{setCh:'第四章·长生桥断',text:`第四天清晨。你看见陈平安走在骑龙巷。他身后不远处，一个穿云霞色衣裙的女子不紧不慢跟着。那女子面容姣好，但眼神极冷。`,interacts:[
+{emoji:'👣',label:'跟上他们',next:'ch4_follow'},
+{emoji:'📢',label:'喊陈平安',next:'ch4_call'},
+{emoji:'📜',label:'去学塾找齐先生',next:'ch4_qjc'},
+],choices:[]},
+ch4_follow:{text:`陈平安去铁锁井打水。那女子跟到巷口，低头看靴子——踩到狗屎。脸色铁青。`,choices:[
+{text:"继续看",next:'ch4_dogshit'},
+{text:"提醒陈平安",next:'ch4_warn'},
+]},
+ch4_call:{text:`陈平安回头挥手："早啊。"那女子也看你，眼中无温度。`,choices:[
+{text:"陪他打水",eff:()=>{rel('cpa',3)},next:'ch4_together'},
+{text:"警惕看着女子",next:'ch4_watch'},
+]},
+ch4_together:{text:`你们并肩走向铁锁井。陈平安低声说："那人跟了我一早上。"`,choices:[
+{text:"说别回头",next:'ch4_dogshit'},
+]},
+ch4_watch:{text:`那女子目光始终钉在陈平安背上。`,choices:[
+{text:"站到陈平安身边",eff:()=>{tend('guard',1)},next:'ch4_dogshit'},
+]},
+ch4_qjc:{text:`你跑去学塾。齐先生放下水壶："带路。"`,choices:[
+{text:"带齐先生去",next:'ch4_qjc_arrive'},
+]},
+ch4_warn:{text:`来不及了。女子尖声道："贱民！"一掌拍出。陈平安飞出去撞在墙上，口中喷血，其中隐约有碎裂之物。`,choices:[
+{text:"挡在陈平安前面",eff:()=>{damage(10);rel('cpa',8);tend('guard',2);addAch('生死之交')},next:'ch4_block'},
+{text:"喊救命",next:'ch4_help'},
+{text:"跑去找齐先生",next:'ch4_run_qjc'},
+]},
+ch4_dogshit:{text:`"你知道我是谁吗！"女子尖声。陈平安茫然："我不知道……"女子一掌拍出。陈平安倒飞出去，口中喷血。`,choices:[
+{text:"冲过去挡",eff:()=>{damage(10);rel('cpa',8);tend('guard',2);addAch('生死之交')},next:'ch4_block'},
+{text:"喊人",next:'ch4_help'},
+{text:"跑去找齐先生",next:'ch4_run_qjc'},
+]},
+ch4_block:{text:`你挡在陈平安面前。蔡金简冷冷道："蝼蚁。"你胸口如遭重锤。`,choices:[
+{text:"死死护住",eff:()=>{damage(15);rel('cpa',10);tend('guard',2)},next:'ch4_hero'},
+]},
+ch4_hero:{text:`齐先生的声音传来。天地间像有一阵春风拂过。蔡金简踉跄后退。`,choices:[
+{text:"昏迷前看一眼",next:'ch4_after'},
+]},
+ch4_help:{text:`刘羡阳冲出来，眼都红了。蔡金简还要动手，齐先生到了："蔡金简，够了。"`,choices:[
+{text:"松了口气",next:'ch4_after'},
+]},
+ch4_run_qjc:{text:`你发疯般跑向学塾。齐先生一步踏出，如风掠向骑龙巷。`,choices:[
+{text:"赶到现场",next:'ch4_after'},
+]},
+ch4_qjc_arrive:{text:`你们赶到时陈平安已倒地。蔡金简笑着说："你最多只剩半年时间就要死了。"齐先生上前，只一个字："滚。"`,choices:[
+{text:"看着",next:'ch4_after'},
+]},
+ch4_after:{text:`齐先生把丹药塞进陈平安嘴里。陈平安醒过来第一句话："别告诉我娘……我没事。"`,choices:[
+{text:"守在旁边",eff:()=>{rel('cpa',6)},next:'ch4_night'},
+{text:"问齐先生情况",eff:()=>{rel('qjc',3)},next:'ch4_info'},
+]},
+ch4_night:{text:`陈平安高烧。宁姚坐在旁边，手微微发抖。`,choices:[
+{text:"陪夜",eff:()=>{rel('cpa',4);rel('ny',4)},next:'ch5_start'},
+{text:"去买药",eff:()=>{if(S.money>=10){S.money-=10;addItem('退烧药')}},next:'ch5_start'},
+]},
+ch4_info:{text:`齐先生低声说："碎瓷片伤了他的长生桥。寿命……不多了。"`,choices:[
+{text:"问有救吗",eff:()=>{rel('qjc',3)},next:'ch5_start'},
+{text:"沉默",next:'ch5_start'},
+]},
+
+ch5_start:{setCh:'第五章·说书人',text:`第五天。陈平安仍卧床。刘志茂说书摊前围满人。顾璨蹲在最前排，眼睛一眨不眨。`,interacts:[
+{emoji:'📖',label:'听听说什么',next:'ch5_story'},
+{emoji:'🧑‍🌾',label:'去陈平安家',next:'ch5_cpa_home'},
+{emoji:'🌿',label:'去药铺',next:'ch5_yang'},
+],choices:[]},
+ch5_story:{text:`刘志茂讲"蛟龙走江"。你发现他时不时瞟向顾璨。`,choices:[
+{text:"继续听",next:'ch5_story_more'},
+{text:"拉顾璨走",eff:()=>{rel('gc',4);tend('guard',1)},next:'ch5_gc_cpa'},
+]},
+ch5_story_more:{text:`"那蛟龙泥鳅，是真龙血脉。若能养到化龙之日……天大的造化。"顾璨听得入神。散场时刘志茂叫住顾璨。`,choices:[
+{text:"走过去",next:'ch5_intervene'},
+{text:"看着",next:'ch5_watch'},
+]},
+ch5_intervene:{text:`"他一条泥鳅，哪不一般了。"刘志茂扫你一眼："小娃娃，你不懂。"那目光让你后颈发凉。`,choices:[
+{text:"拉顾璨走",eff:()=>{rel('gc',5);rel('cpa',3);tend('guard',1)},next:'ch5_gc_cpa'},
+]},
+ch5_watch:{text:`顾璨跑了。刘志茂笑容更深。`,choices:[
+{text:"追顾璨",eff:()=>{rel('gc',3)},next:'ch5_gc_cpa'},
+{text:"回陈平安家",next:'ch5_cpa_home'},
+]},
+ch5_gc_cpa:{text:`陈平安听完沉默很久："以后别去听说书了。"宁姚冷冷道："那说书的不简单。他想要顾璨的泥鳅。"`,choices:[
+{text:"问怎么办",next:'ch5_plan'},
+{text:"说也来帮忙",eff:()=>{rel('cpa',3);rel('gc',3)},next:'ch5_after'},
+]},
+ch5_plan:{text:`"让顾璨住我这儿，泥鳅藏好。"陈平安顿了顿，"我会想办法。"`,choices:[
+{text:"说帮忙",eff:()=>{rel('cpa',3);rel('gc',3)},next:'ch5_after'},
+]},
+ch5_cpa_home:{text:`宁姚在院中练剑。她收剑时看你一眼："想学？"`,choices:[
+{text:"说想",eff:()=>{rel('ny',3);S.body+=2;tend('sword',1);addAch('剑道初窥')},next:'ch5_after'},
+{text:"说不敢",next:'ch5_after'},
+]},
+ch5_yang:{text:`杨老头说："这镇子越来越热闹了。真正的大乱子，还在后头。"`,choices:[
+{text:"问什么乱子",eff:()=>{rel('yang',2)},next:'ch5_after'},
+{text:"不问了",next:'ch5_after'},
+]},
+ch5_after:{text:`【第五章·完】\n\n夜里，刘志茂的说书声隐隐传来，像在讲"怀璧其罪"。`,choices:[
+{text:"进入第六章",next:'ch6_start'},
+]},
+
+ch6_start:{setCh:'第六章·搬山猿',text:`第六天。巨响惊醒了你。镇口烟尘漫天。一头丈许高的巨猿大步走进镇子，双目赤红。外乡修士纷纷避让。`,interacts:[
+{emoji:'🧑‍🌾',label:'去泥瓶巷找陈平安',next:'ch6_cpa'},
+{emoji:'🏠',label:'躲起来',next:'ch6_hide'},
+{emoji:'📜',label:'去学塾找齐先生',next:'ch6_qjc'},
+],choices:[]},
+ch6_cpa:{text:`陈平安站巷口："是冲刘羡阳来的。"他朝刘羡阳家跑去。`,choices:[
+{text:"跟上",next:'ch6_liu'},
+]},
+ch6_liu:{text:`搬山猿停在刘羡阳家门前："交出剑经，饶你不死。"刘羡阳攥柴刀大笑："大猴子，自己来拿！"`,choices:[
+{text:"站到刘羡阳身边",eff:()=>{rel('lyy',8);tend('sword',2);addAch('义字当头')},next:'ch6_fight'},
+{text:"拉刘羡阳",next:'ch6_pull'},
+{text:"观察齐先生",next:'ch6_observe'},
+]},
+ch6_hide:{text:`你躲在家中。巨猿脚步声如鼓点。突然听见齐先生声音："正阳山，过了。"`,choices:[
+{text:"出去看",next:'ch6_qjc_arrive'},
+{text:"继续躲",eff:()=>{tend('alone',1)},next:'ch6_hide_more'},
+]},
+ch6_hide_more:{text:`你躲了很久。后来听说刘羡阳重伤，齐先生逼退了搬山猿。`,choices:[
+{text:"去陈平安家",next:'ch6_night'},
+]},
+ch6_qjc:{text:`齐先生站门外，脸色凝重："去告诉大家关好门窗。我去看看。"`,choices:[
+{text:"跑去刘羡阳家",next:'ch6_liu'},
+{text:"去通知邻居",next:'ch6_notify'},
+]},
+ch6_notify:{text:`顾璨探出头："平安哥呢？"`,choices:[
+{text:"带他一起去",eff:()=>{rel('gc',4)},next:'ch6_liu'},
+]},
+ch6_pull:{text:`"等不了！"刘羡阳甩开你。`,choices:[
+{text:"跟着他",eff:()=>{rel('lyy',4)},next:'ch6_fight'},
+]},
+ch6_observe:{text:`齐先生从街角出现。每步都踏在韵律上。`,choices:[
+{text:"喊齐先生",next:'ch6_qjc_arrive'},
+]},
+ch6_fight:{text:`搬山猿一掌拍下。刘羡阳倒飞出去。陈平安被劲风扫倒。你挡在刘羡阳面前。巨猿像看蚂蚁一样看你。`,choices:[
+{text:"不退缩",eff:()=>{damage(20);rel('lyy',10);rel('cpa',8);tend('sword',2);tend('guard',2);addAch('蚍蜉撼树')},next:'ch6_hero'},
+{text:"拖走刘羡阳",eff:()=>{rel('lyy',6)},next:'ch6_drag'},
+]},
+ch6_hero:{text:`你张开双臂。巨猿抬起手指。齐先生声音响起："搬山猿，欺负孩子，算什么大妖。"`,choices:[
+{text:"看向齐先生",next:'ch6_qjc_arrive'},
+]},
+ch6_drag:{text:`刘羡阳抓住你手腕："剑经……床下……护好……"`,choices:[
+{text:"说放心",eff:()=>{rel('lyy',6);addAch('托付')},next:'ch6_qjc_arrive'},
+]},
+ch6_qjc_arrive:{text:`齐先生浩然气如江海，压得搬山猿不住后退。陈平安、宁姚、你都看着。`,choices:[
+{text:"扶着刘羡阳",next:'ch6_night'},
+{text:"看齐先生背影",eff:()=>{rel('qjc',4)},next:'ch6_night'},
+]},
+ch6_night:{text:`夜里，陈平安守着刘羡阳。宁姚擦剑。你坐门槛上。`,choices:[
+{text:"陪陈平安",eff:()=>{rel('cpa',4)},next:'ch7_start'},
+{text:"和宁姚说话",next:'ch6_ny_talk'},
+]},
+ch6_ny_talk:{text:`"那猴子不会善罢甘休。"宁姚说，"所以你要变强。"`,choices:[
+{text:"说会努力",eff:()=>{rel('ny',3);tend('sword',1)},next:'ch7_start'},
+]},
+
+ch7_start:{setCh:'第七章·合战',text:`第七天。搬山猿又来了，更大，更凶。陈平安站巷口，手攥铁钎。宁姚长剑出鞘。刘羡阳惨白着脸，笑得张狂。`,interacts:[
+{emoji:'⚔',label:'站到他们中间',eff:()=>{rel('cpa',8);rel('ny',6);rel('lyy',8);tend('sword',2);tend('guard',2);addAch('并肩作战')},next:'ch7_fight'},
+{emoji:'📜',label:'去找齐先生',next:'ch7_qjc'},
+{emoji:'🏃',label:'帮其他人避难',eff:()=>{tend('guard',1)},next:'ch7_help'},
+],choices:[]},
+ch7_fight:{text:`齐先生回头笑了："今日，让外乡人看看什么叫小镇。"浩然气冲天。你冲了上去。`,choices:[
+{text:"拼命战斗",eff:()=>{damage(25);S.body+=5;tend('sword',2);addAch('不屈')},next:'ch7_fight2'},
+{text:"保护刘羡阳",eff:()=>{rel('lyy',8);tend('guard',1)},next:'ch7_protect'},
+]},
+ch7_fight2:{text:`刀光剑影。陈平安没退，宁姚剑没停。齐先生独战两猿，青衣染血。`,choices:[
+{text:"继续打",eff:()=>{damage(15);tend('sword',1)},next:'ch7_after'},
+{text:"护住陈平安",eff:()=>{damage(15);rel('cpa',8);tend('guard',1)},next:'ch7_after'},
+]},
+ch7_protect:{text:`你挡在刘羡阳面前。他冲你咧嘴："够意思！"`,choices:[
+{text:"继续战斗",eff:()=>{damage(15);tend('sword',1)},next:'ch7_after'},
+]},
+ch7_qjc:{text:`齐先生不在学塾。你转身往泥瓶巷跑。`,choices:[
+{text:"冲回战场",eff:()=>{tend('guard',1)},next:'ch7_fight'},
+]},
+ch7_help:{text:`你挨家挨户引老人孩子往镇外。阿婆抓你手："齐先生呢？"你回头，镇中心青色光柱冲天。`,choices:[
+{text:"安排好他们后回去",next:'ch7_fight'},
+]},
+ch7_after:{text:`天昏地暗。齐先生身影越来越亮，像烧到极致的灯。他的声音传遍全镇："我齐静春，今日死在这里。"浩然气如长河倒灌。搬山猿被逼退，但齐先生身体开始碎裂。陈平安跪在地上。你跪在他身边。宁姚剑尖插入地面。整个小镇都在哭。`,choices:[
+{text:"喊齐先生",next:'ch7_qjc_death'},
+{text:"磕头",next:'ch7_qjc_death'},
+]},
+ch7_qjc_death:{text:`齐先生回头看了你们一眼。有欣慰，有不舍，有——"好好活着"。他身形化为漫天星光，散入骊珠洞天每一寸土地。天空裂开。镇子摇晃。三千年气运耗尽。`,choices:[
+{text:"抓住身边人的手",next:'ch7_fall'},
+]},
+ch7_fall:{text:`骊珠洞天坠落。陈平安声音在风里断断续续："背剑……离开……"宁姚拉起你。最后一眼看了泥瓶巷、老槐树、铁锁井——然后一切下坠。`,choices:[
+{text:"背起剑",next:'ch8_after_town'},
+]},
+
+ch8_after_town:{setCh:'终章·背剑离开',text:`你们站在陌生土地上。陈平安背着一把从廊桥下取出的老剑。宁姚站他身边。顾璨蹲地上哭。你想起齐先生的话："遇事不决，可问春风。"春风没回答。但你还活着。`,interacts:[
+{emoji:'🧑‍🌾',label:'看陈平安',next:'ch8_cpa'},
+{emoji:'⚔',label:'看宁姚',next:'ch8_ny'},
+{emoji:'🌄',label:'看远方',next:'ch8_far'},
+],choices:[]},
+ch8_cpa:{text:`陈平安把竹编蚂蚱塞进你手里："带着。以后，一起走。"`,choices:[
+{text:"点头",next:'ch8_aliang'},
+]},
+ch8_ny:{text:`宁姚难得放缓语气："还活着就好。别拖后腿。"`,choices:[
+{text:"笑",next:'ch8_aliang'},
+]},
+ch8_far:{text:`远方有风，有山，有无数未知。故事才刚刚开始。`,choices:[
+{text:"继续走",next:'ch8_aliang'},
+]},
+ch8_aliang:{setCh:'续章·阿良',text:`你们遇到一个邋遢汉子，歪戴斗笠，牵白驴："我叫阿良，善良的良。我是一名剑客。"他护送了你们一程，留下《剑气十八停》，走了。`,choices:[
+{text:"目送阿良",next:'ch8_qiulu'},
+]},
+ch8_qiulu:{setCh:'续章·秋鹿客栈',text:`秋鹿客栈。一个叫崔东山的少年盯上了陈平安的剑。老剑飞起，剑气如流水冲刷崔东山。他跪地磕头："先生。"从此，他成了陈平安的大弟子。`,choices:[
+{text:"继续旅程",next:'ch8_book_lake'},
+]},
+ch8_book_lake:{setCh:'第八章·书简湖',text:`书简湖。顾璨闯了大祸。陈平安说："他的错，我来担。"你们并肩杀入野修圈。战后，文圣派人来见陈平安。`,choices:[
+{text:"继续",next:'ch8_great_wall'},
+]},
+ch8_great_wall:{setCh:'第九章·剑气长城',text:`十年之约。剑气长城下，陈平安与宁姚重逢。"我来了。""来晚了。"你站在旁边，觉得十年风霜都值了。`,choices:[
+{text:"继续",next:'ch8_luopo'},
+]},
+ch8_luopo:{setCh:'第十章·落魄山',text:`多年后，落魄山开宗立派。你站在山门前，想起齐先生的话。春风还在。`,choices:[
+{text:"继续",next:'ch8_war'},
+]},
+ch8_war:{setCh:'第十一章·蛮荒入侵',text:`蛮荒妖族大举入侵。陈平安、宁姚都要回去。你说："我也去。"`,choices:[
+{text:"死战不退",eff:()=>{damage(30);S.body+=5;tend('sword',2);addAch('剑气长城守卫者')},next:'ch8_final_battle'},
+{text:"保护受伤剑修",eff:()=>{tend('guard',2)},next:'ch8_final_battle'},
+]},
+ch8_final_battle:{setCh:'第十二章·最终对决',text:`周密出现了。这一战没有退路。你站在陈平安和宁姚身边。`,choices:[
+{text:"全力战斗",eff:()=>{tend('sword',2);damage(20)},next:'ch8_end'},
+{text:"守护同伴",eff:()=>{tend('guard',2)},next:'ch8_end'},
+]},
+ch8_end:{text:`周密败亡。一切结束。陈平安和宁姚站在一起，手紧紧相握。你站在不远处，觉得这一路走来，所有伤与痛都值得。`,choices:[
+{text:"看结局",next:'final_ending'},
+]},
+
+final_ending:{setCh:'终章',text:`故事到了尾声。你回头看看来路，骊珠洞天、泥瓶巷、老槐树、铁锁井，都已成了记忆。`,
+choices:[
+{text:"揭晓你的结局",eff:()=>{showEnding(checkEnding())}},
+]},
+};
+
+// ========== 启动 ==========
+upd();
+</script>
+</body>
+</html>
